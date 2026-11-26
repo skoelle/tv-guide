@@ -1,0 +1,7 @@
+title: "TV-Guide"
+emoji: "📺"
+category: code
+subcategory: "Apps"
+status: active
+stack: [Python, FastAPI, Uvicorn, Jinja2, SQLite, HTMX, Docker]
+summary: "Browse the TVHeadend EPG, match shows against IMDb, keep saved searches, and trigger recordings from one web UI."
