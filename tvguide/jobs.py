@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .config import Config
 
-KINDS = ("epg", "epg_chain", "imdb", "posters", "refresh", "match")
+KINDS = ("epg", "epg_chain", "imdb", "posters", "refresh", "match", "backup")
 JOBS_LIMIT = 24
 _LOG_TAIL_BYTES = 4000
 _DETAIL_LOG_BYTES = 20000
@@ -93,6 +93,9 @@ def run_kind(cfg: Config, kind: str, log) -> str:
         return run_posters_job(cfg, log=log)
     if kind == "match":
         return pipeline.run_refresh_job(cfg, log=log, force=True)
+    if kind == "backup":
+        from .backup import run_backup_job
+        return run_backup_job(cfg, log=log)
     return pipeline.run_refresh_job(cfg, log=log)
 
 

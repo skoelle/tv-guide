@@ -81,6 +81,14 @@ enabled = false
 epg_every_minutes = 60       # stuendlich pruefen, nur bei Aenderung neu matchen
                              # erster EPG-Wechsel pro Tag: IMDb-Build + Poster + Matching
 
+# Taegliches Backup von epg.db, imdb.db und app.db per SQLite-Backup-API.
+# Im Container als eigener Mount einbinden (docker-compose.example.yml).
+[backup]
+enabled = true
+dir = "backup"               # relativ zur config.toml, im Container /app/backup
+keep_days = 3                # heute + 2 Vortage
+time = "03:30"               # lokale Zeit aus [server].timezone
+
 # Poster von TMDB. Token/Key kommen aus dem Environment:
 # TVGUIDE_TMDB_READ_TOKEN (bevorzugt) oder TVGUIDE_TMDB_API_KEY.
 [posters]

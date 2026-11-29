@@ -310,11 +310,11 @@ tv-guide/
   .env.example
   .github/workflows/{test,build}.yml
   run.sh  setup.sh  requirements.txt  requirements-dev.txt  ruff.toml
-  scripts/ (check_env, sync_data, docker_update, backup_appdb, make_favicon)
+  scripts/ (check_env, sync_data, docker_update, backup_appdb, backup_dbs, make_favicon)
   tools/ (epg_import, imdb_build, match_test – unverändert)
   tvguide/
     config.py db.py normalize.py cleaning.py matching.py categories.py marks.py
-    browse.py review.py search.py refresh.py pipeline.py jobs.py scheduler.py status.py posters.py
+    browse.py review.py search.py refresh.py pipeline.py jobs.py scheduler.py status.py posters.py backup.py
     tvheadend.py (JSON-API-Client für Serien-Timer)
     notify/ (__init__, email, digest)
     web/ (app.py, templates/, static/ inkl. htmx und Favicon)
@@ -347,11 +347,17 @@ tv-guide/
 - `TVGUIDE_SUPPORT_TOKEN` – aktiviert die read-only Support-API; ohne Token deaktiviert.
 - `TVGUIDE_SUPPORT_SQL=1` – erlaubt zusätzlich einzelne `SELECT`/`WITH`-Abfragen.
 - `TVGUIDE_SCHEDULE_ENABLED` – Scheduler im Container aktivieren.
+- `TVGUIDE_BACKUP_ENABLED` – tägliches DB-Backup im Scheduler aktivieren/deaktivieren.
 - Repo-Secrets für CI: `WEBHOOK_URL`, `WEBHOOK_TOKEN`.
 
 ### 9.5 Sicherung
-- `./scripts/backup_appdb.sh` sichert `app.db` per SQLite-Backup-API (WAL-sicher).
-- `epg.db`/`imdb.db` sind reproduzierbar; `app.db` ist der einzige zu sichernde Zustand.
+- `[backup]` steuert Ziel, Uhrzeit, Aktivierung und Aufbewahrung (`keep_days`).
+- Der Scheduler sichert täglich `epg.db`, `imdb.db` und `app.db` per SQLite-Backup-API
+  (WAL-sicher) nach `<dir>/<YYYY-MM-DD>/` und entfernt ältere Datumsverzeichnisse.
+- `./run.sh backup` bzw. `./scripts/backup_dbs.sh` stößt die Sicherung manuell an;
+  `./scripts/backup_appdb.sh` bleibt als reine `app.db`-Sicherung erhalten.
+- `epg.db`/`imdb.db` sind reproduzierbar, werden aber mitgesichert; `app.db` ist der
+  einzige nicht reproduzierbare Zustand.
 - `imdb_raw/` ist ebenfalls reproduzierbar und liegt in einem separaten Mount ausserhalb von `data/`.
 
 ### 9.6 Tests

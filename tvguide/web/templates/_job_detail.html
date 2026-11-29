@@ -1,5 +1,5 @@
 <div class="job-detail-box">
-  <h3>{{ 'EPG+IMDb' if job.kind == 'epg_chain' else job.kind }}
+  <h3>{{ 'EPG+IMDb' if job.kind == 'epg_chain' else ('Matching' if job.kind == 'match' else ('Backup' if job.kind == 'backup' else job.kind)) }}
     <span class="tag {{ 'bad' if job.status == 'error' else ('ok' if job.status == 'ok' else '') }}">{{ job.status }}</span>
   </h3>
   <dl>

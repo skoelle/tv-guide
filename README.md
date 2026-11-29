@@ -225,7 +225,7 @@ docker compose logs -f tvguide          # logs
 docker compose ps                       # status including healthcheck
 ```
 
-Volumes: `./config.toml` (read-only) to `/app/config.toml`, `./channels_ignore.txt` (read-only) to `/app/channels_ignore.txt`, and `./data` to `/app/data`. The IMDb raw datasets use a separate mount to `/app/imdb_raw` (the example uses `/docker-data/volumes/tv-guide/imdb_raw`), keeping them out of the `data/` backup; `raw_dir` must therefore point to `imdb_raw` (the default) or an absolute path inside `/app/imdb_raw`. The ignore list must live next to `config.toml` (the path is resolved relative to the configuration file); without it, radio and shopping channels are not filtered out. Changes to the ignore list are detected by content on the next refresh, even when the EPG is unchanged; to apply them immediately run `docker compose exec tvguide python -m tvguide refresh --force` (or `docker exec -it tv-guide python -m tvguide refresh --force`). `app.db` (overrides, searches, hits, poster cache) lives in the volume and survives restarts and updates. `TVGUIDE_SMTP_PASSWORD`, `TVGUIDE_TVH_PASSWORD`, `TVGUIDE_TMDB_READ_TOKEN` and `TVGUIDE_TMDB_API_KEY` come from `.env` (copy from `.env.example`, not committed); the bundled compose files set `TVGUIDE_SCHEDULE_ENABLED=true`. After the first deployment, fetch the posters once:
+Volumes: `./config.toml` (read-only) to `/app/config.toml`, `./channels_ignore.txt` (read-only) to `/app/channels_ignore.txt`, `./data` to `/app/data`, and the backup mount to `/app/backup` (the example uses `/srv/backup/tv-guide`). The IMDb raw datasets use a separate mount to `/app/imdb_raw` (the example uses `/docker-data/volumes/tv-guide/imdb_raw`), keeping them out of the `data/` backup; `raw_dir` must therefore point to `imdb_raw` (the default) or an absolute path inside `/app/imdb_raw`. The ignore list must live next to `config.toml` (the path is resolved relative to the configuration file); without it, radio and shopping channels are not filtered out. Changes to the ignore list are detected by content on the next refresh, even when the EPG is unchanged; to apply them immediately run `docker compose exec tvguide python -m tvguide refresh --force` (or `docker exec -it tv-guide python -m tvguide refresh --force`). `app.db` (overrides, searches, hits, poster cache) lives in the volume and survives restarts and updates. `TVGUIDE_SMTP_PASSWORD`, `TVGUIDE_TVH_PASSWORD`, `TVGUIDE_TMDB_READ_TOKEN` and `TVGUIDE_TMDB_API_KEY` come from `.env` (copy from `.env.example`, not committed); the bundled compose files set `TVGUIDE_SCHEDULE_ENABLED=true`. After the first deployment, fetch the posters once:
 
 ```bash
 docker compose exec tvguide python -m tvguide posters
@@ -261,14 +261,33 @@ This fetches the file atomically into `data/`, runs `refresh` inside the contain
 
 **Backup and restore** (`app.db` is the only non-reproducible state):
 
+With `[backup] enabled = true`, the scheduler writes `epg.db`, `imdb.db` and
+`app.db` every day at `[backup].time` (default `03:30`, local time from
+`[server].timezone`) into `<dir>/<YYYY-MM-DD>/`. Backups use the SQLite backup
+API (WAL-safe); `keep_days` (default 3) controls how many daily directories are
+kept. The container path is `/app/backup`, so mount it to a persistent host
+directory (the example uses `/srv/backup/tv-guide`) and make sure it exists.
+
 ```bash
-./scripts/backup_appdb.sh                       # -> backup/app_<stamp>.db (WAL-safe)
+docker compose exec tvguide python -m tvguide backup   # manual run
+./run.sh backup                                        # local dev run
+```
+
+Restore one database (example `app.db`):
+
+```bash
 docker compose stop
-cp backup/app_<stamp>.db data/app.db            # remove data/app.db-wal and -shm first
+cp /srv/backup/tv-guide/<YYYY-MM-DD>/app.db data/app.db
+rm -f data/app.db-wal data/app.db-shm
 docker compose start
 ```
 
-`epg.db`, `imdb.db` and the `imdb_raw` datasets are reproducible and do not need to be backed up. The raw data lives in its own mount, so it is not included when `data/` is backed up. `backup/`, `data/`, `imdb_raw/` and `config.toml` are listed in `.gitignore`.
+`epg.db` and `imdb.db` are reproducible, but they are included in the daily
+backup as well. The `imdb_raw` datasets remain in their own mount and are not
+part of the backup. The older `./scripts/backup_appdb.sh` still backs up only
+`app.db` into `backup/app_<stamp>.db`; `./scripts/backup_dbs.sh` uses the new
+CLI. `backup/`, `data/`, `imdb_raw/` and `config.toml` are listed in
+`.gitignore`.
 
 ## 🔄 Data flow
 

@@ -11,6 +11,7 @@ def test_defaults_without_file(tmp_path, monkeypatch):
     assert cfg.port == 8085
     assert cfg.epg_db == (tmp_path / "data" / "epg.db").resolve()
     assert cfg.imdb_raw_dir == (tmp_path / "imdb_raw").resolve()
+    assert cfg.backup_enabled is False
 
 
 def test_relative_paths_follow_config_file(tmp_path):
@@ -84,3 +85,25 @@ refresh_days = 90
     assert cfg.poster_cache_dir == (tmp_path / "bilder").resolve()
     assert cfg.posters_dir == cfg.poster_cache_dir
     assert cfg.poster_refresh_days == 90
+
+
+def test_backup_options(tmp_path):
+    f = tmp_path / "config.toml"
+    f.write_text('''
+[backup]
+enabled = true
+dir = "sicherungen"
+keep_days = 5
+time = "02:15"
+''')
+    cfg = load_config(f)
+    assert cfg.backup_enabled is True
+    assert cfg.backup_path == (tmp_path / "sicherungen").resolve()
+    assert cfg.backup_keep_days == 5
+    assert cfg.backup_time == "02:15"
+
+
+def test_backup_section_enables_by_default(tmp_path):
+    f = tmp_path / "config.toml"
+    f.write_text('[backup]\ndir = "sicherungen"\n')
+    assert load_config(f).backup_enabled is True

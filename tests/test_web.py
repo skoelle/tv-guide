@@ -40,6 +40,7 @@ def test_status_page(client):
     r = client.get("/status")
     assert r.status_code == 200
     assert "Sendungen" in r.text
+    assert "Backup jetzt erstellen" in r.text
 
 
 def test_api_status(client):

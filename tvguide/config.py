@@ -57,6 +57,11 @@ class Config:
     # Zeitplan (im Container aktiv)
     schedule_enabled: bool = False
     schedule_epg_every_minutes: int = 60
+    # Tägliches Backup der drei SQLite-Datenbanken
+    backup_enabled: bool = False
+    backup_dir: Path | None = None
+    backup_keep_days: int = 3
+    backup_time: str = "03:30"
     # Poster von TMDB (Bilder werden lokal gecacht)
     poster_enabled: bool = True
     poster_language: str = "de-DE"
@@ -76,6 +81,10 @@ class Config:
     @property
     def posters_dir(self) -> Path:
         return self.poster_cache_dir or (self.app_db.parent / "posters")
+
+    @property
+    def backup_path(self) -> Path:
+        return self.backup_dir or (self.base_dir / "backup")
 
 
 # Standard-Skip-Regeln (match_test.py v2.1), falls config.toml keine [skip]-Sektion hat.
@@ -136,6 +145,7 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
     epg = raw.get("epg", {})
     imdb = raw.get("imdb", {})
     schedule = raw.get("schedule", {})
+    backup = raw.get("backup", {})
     posters = raw.get("posters", {})
     tvheadend = raw.get("tvheadend", {})
 
@@ -184,6 +194,11 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         imdb_cast_limit=int(imdb.get("cast_limit", 15) or 15),
         schedule_enabled=_env_bool("TVGUIDE_SCHEDULE_ENABLED", bool(schedule.get("enabled", False))),
         schedule_epg_every_minutes=int(schedule.get("epg_every_minutes", 60)),
+        backup_enabled=_env_bool("TVGUIDE_BACKUP_ENABLED",
+                                 bool(backup) and bool(backup.get("enabled", True))),
+        backup_dir=_resolve(base, backup.get("dir", "backup")),
+        backup_keep_days=max(1, int(backup.get("keep_days", 3) or 3)),
+        backup_time=str(backup.get("time", "03:30") or "03:30"),
         poster_enabled=bool(posters.get("enabled", True)),
         poster_language=str(posters.get("language", "de-DE")),
         poster_image_size=str(posters.get("image_size", "w342")),

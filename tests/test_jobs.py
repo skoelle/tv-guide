@@ -106,3 +106,17 @@ def test_match_kind_forces_refresh(cfg, monkeypatch):
     monkeypatch.setattr(pipeline, "run_refresh_job", fake)
     assert jobs.run_kind(cfg, "match", print) == "ok"
     assert calls == [True]
+
+
+def test_backup_kind_runs_backup_job(cfg, monkeypatch):
+    from tvguide import backup
+
+    calls = []
+
+    def fake(cfg, log=print):
+        calls.append(True)
+        return "backup ok"
+
+    monkeypatch.setattr(backup, "run_backup_job", fake)
+    assert jobs.run_kind(cfg, "backup", print) == "backup ok"
+    assert calls == [True]

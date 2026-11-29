@@ -65,6 +65,8 @@
   <p class="muted">
     Zeitplan: {{ 'aktiv' if schedule_enabled else 'aus' }}
     {% if schedule_enabled %}· EPG regelmäßig · IMDb nach dem ersten EPG-Wechsel pro Tag{% endif %}
+    {% if schedule_enabled and backup_enabled %}· Backup täglich {{ backup_time }} ({{ backup_keep_days }} Tage){% endif %}
+    {% if backup_enabled and not schedule_enabled %}· Backup manuell (Scheduler aus){% endif %}
     · „Matching neu berechnen“ wendet die aktuelle Matching-Logik sofort auf alle Shows an.
   </p>
   {% include "_jobs.html" %}

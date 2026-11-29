@@ -616,7 +616,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
 
     @app.post("/api/jobs/{kind}")
     def api_jobs_start(kind: str, con: Db = Depends(get_db)):
-        if kind not in ("epg", "imdb", "posters", "match"):
+        if kind not in ("epg", "imdb", "posters", "match", "backup"):
             return JSONResponse({"error": "not found"}, status_code=404)
         result = start_job(con, cfg, kind)
         return JSONResponse(result, status_code=202 if result.get("started") else 409)
@@ -659,6 +659,9 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         ctx["s"] = data
         ctx.update(_jobs_ctx(con))
         ctx["schedule_enabled"] = cfg.schedule_enabled
+        ctx["backup_enabled"] = cfg.backup_enabled
+        ctx["backup_time"] = cfg.backup_time
+        ctx["backup_keep_days"] = cfg.backup_keep_days
         return templates.TemplateResponse(request, "status.html", ctx)
 
     @app.get("/api/status")

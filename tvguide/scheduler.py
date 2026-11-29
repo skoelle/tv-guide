@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import threading
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from .config import Config
 
@@ -29,6 +30,24 @@ def epg_due(last_run: str | None, now: datetime, every_minutes: int) -> bool:
     if last is None:
         return True
     return now - last >= timedelta(minutes=every_minutes)
+
+
+def backup_due(last_run: str | None, now: datetime, time_str: str, tz_name: str) -> bool:
+    tz = ZoneInfo(tz_name)
+    local_now = now.astimezone(tz) if now.tzinfo else now.replace(tzinfo=tz)
+    try:
+        hour, minute = (int(part) for part in time_str.split(":", 1))
+        if not (0 <= hour <= 23 and 0 <= minute <= 59):
+            raise ValueError(time_str)
+    except (AttributeError, TypeError, ValueError):
+        hour, minute = 3, 30
+    scheduled = local_now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if local_now < scheduled:
+        return False
+    last = _parse(last_run)
+    if last is None:
+        return True
+    return last.astimezone(tz).date() < local_now.date()
 
 
 class Scheduler(threading.Thread):
@@ -63,5 +82,9 @@ class Scheduler(threading.Thread):
             if epg_due(meta.get("last_epg_run"), now, self.cfg.schedule_epg_every_minutes):
                 if start_job(con, self.cfg, "epg_chain").get("started"):
                     set_meta(con, {"last_epg_run": now.isoformat()})
+            elif self.cfg.backup_enabled and backup_due(
+                    meta.get("last_backup_run"), now, self.cfg.backup_time, self.cfg.timezone):
+                if start_job(con, self.cfg, "backup").get("started"):
+                    set_meta(con, {"last_backup_run": now.isoformat()})
         finally:
             con.close()

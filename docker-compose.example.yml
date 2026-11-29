@@ -18,6 +18,8 @@ services:
       - /srv/docker/tv-guide/config.toml:/app/config.toml:ro
       - /srv/docker/tv-guide/channels_ignore.txt:/app/channels_ignore.txt:ro
       - /srv/docker/tv-guide/data:/app/data
+      # Daily backups of epg.db, imdb.db and app.db (see [backup] in config.toml).
+      - /srv/backup/tv-guide:/app/backup
       # Raw IMDb datasets live outside data/ so the data backup stays small.
       - /docker-data/volumes/tv-guide/imdb_raw:/app/imdb_raw
     environment:

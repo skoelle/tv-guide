@@ -5,6 +5,7 @@ import argparse
 import json
 import sys
 
+from .backup import run_backup_job
 from .config import load_config
 from .db import connect
 from .matching import run_match
@@ -48,6 +49,8 @@ def cmd_config(args, cfg) -> int:
     print(f"  {'imdb raw':22} {cfg.imdb_raw_dir}")
     print(f"  {'schedule':22} {'an' if cfg.schedule_enabled else 'aus'}, EPG alle "
           f"{cfg.schedule_epg_every_minutes} min, IMDb nach dem ersten EPG-Wechsel pro Tag")
+    print(f"  {'backup':22} {'an' if cfg.backup_enabled else 'aus'}, {cfg.backup_path}, "
+          f"taeglich {cfg.backup_time}, {cfg.backup_keep_days} Tage")
     return 0
 
 
@@ -97,6 +100,11 @@ def cmd_refresh(args, cfg) -> int:
     by = stats["by_status"]
     print(f"Refresh fertig in {stats['seconds']:.1f}s ({stats['new_events']} neue Sendungen im letzten Import)")
     print(f"  Shows:  {stats['shows']} (auto {by.get('auto', 0)}, review {by.get('review', 0)}, none {by.get('none', 0)})")
+    return 0
+
+
+def cmd_backup(args, cfg) -> int:
+    run_backup_job(cfg, log=print, dest=args.dest)
     return 0
 
 
@@ -193,6 +201,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("refresh", parents=[common], help="geaenderte epg.db erkennen und matchen")
     p.add_argument("--force", action="store_true", help="Match auch ohne erkannte Aenderung ausfuehren")
     p.set_defaults(func=cmd_refresh)
+
+    p = sub.add_parser("backup", parents=[common], help="epg.db, imdb.db und app.db sichern")
+    p.add_argument("--dest", help="Zielverzeichnis (sonst [backup].dir)")
+    p.set_defaults(func=cmd_backup)
 
     p = sub.add_parser("posters", parents=[common], help="Poster von TMDB laden und cachen")
     p.add_argument("--limit", type=int, help="hoechstens so viele Titel in diesem Lauf abfragen")

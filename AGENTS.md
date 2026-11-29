@@ -30,6 +30,7 @@ Layout:
 ./run.sh notify --dry-run       # write an .eml to data/outbox/
 ./run.sh epg                    # import TVHeadend XMLTV and refresh
 ./run.sh imdb                   # build IMDb datasets and refresh
+./run.sh backup                 # back up epg.db, imdb.db and app.db
 ./run.sh                        # web server on port 8085
 .venv/bin/python -m pytest -q   # tests
 ruff check .                    # lint (config in ruff.toml)
@@ -61,7 +62,7 @@ update (`TVGUIDE_SCHEDULE_ENABLED=true`). The same work can be triggered from th
   Watchtower webhook (`WEBHOOK_URL`/`WEBHOOK_TOKEN`) to roll out the new image.
 - Runtime env vars: `TVGUIDE_CONFIG`, `TVGUIDE_SMTP_PASSWORD`, `TVGUIDE_TVH_PASSWORD`,
   `TVGUIDE_TMDB_READ_TOKEN`, `TVGUIDE_TMDB_API_KEY`, `TVGUIDE_SUPPORT_TOKEN`,
-  `TVGUIDE_SUPPORT_SQL`, `TVGUIDE_SCHEDULE_ENABLED`
+  `TVGUIDE_SUPPORT_SQL`, `TVGUIDE_SCHEDULE_ENABLED`, `TVGUIDE_BACKUP_ENABLED`
   (see `.env.example`). Never commit real values.
 
 ## Tests
